@@ -67,8 +67,8 @@ export default function CareersExperience() {
             professional output.
           </p>
           <div className="afi-careers-hero-actions">
-            <a href="mailto:reachus@afii.eu?subject=Careers%20at%20AFII" className="afi-careers-button">
-              Share Your Profile <Arrow diagonal size={18} />
+            <a href="/careers/opportunities" className="afi-careers-button">
+              Explore Open Positions <Arrow diagonal size={18} />
             </a>
             <a href="#career-paths" className="afi-careers-link">Explore career paths</a>
           </div>

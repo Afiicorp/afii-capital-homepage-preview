@@ -1,0 +1,74 @@
+import {NextRequest, NextResponse} from "next/server";
+import {erpReady, erpRequest, getOpenPublishedJob} from "@/lib/afii-erp-server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const MAX = 5 * 1024 * 1024;
+const limit = new Map<string,{count:number;since:number}>();
+function fail(message:string, status:number) {return NextResponse.json({ok:false,error:message},{status,headers:{"Cache-Control":"no-store"}});}
+function str(data:FormData,key:string,max=200) {
+  const v = data.get(key);
+  return typeof v === "string" ? v.trim().slice(0,max) : "";
+}
+function probableType(buf:Uint8Array,name:string) {
+  const lower=name.toLowerCase();
+  if (lower.endsWith(".pdf")) return buf.length>=5 && [37,80,68,70,45].every((x,i)=>buf[i]===x);
+  // DOCX is ZIP-based. Header alone does not guarantee a valid or safe Office document.
+  if (lower.endsWith(".docx")) return buf.length>=4 && buf[0]===80 && buf[1]===75 && buf[2]===3 && buf[3]===4;
+  return false;
+}
+export async function POST(request:NextRequest) {
+  if (!erpReady() || process.env.AFII_CAREERS_SUBMISSION_ENABLED!=="true") return fail("Applications are temporarily unavailable.",503);
+  if (request.headers.get("content-length") && Number(request.headers.get("content-length"))>MAX+20000) return fail("Upload exceeds 5 MB.",413);
+  const origin=request.headers.get("origin");
+  if (!origin || !["https://afii.eu","https://www.afii.eu", ...(process.env.NODE_ENV==="development"?["http://localhost:3000","http://127.0.0.1:3000","http://localhost:3102","http://127.0.0.1:3102"]:[])].includes(origin)) return fail("Invalid request origin.",403);
+  // Best-effort local protection only; deploy Cloudflare WAF/Turnstile before public launch.
+  const ip=request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
+  const now=Date.now(); if(limit.size>2000) limit.clear();
+  const previous=limit.get(ip);
+  const state=previous && now-previous.since<3600000 ? previous : {count:0,since:now};
+  state.count++; limit.set(ip,state);
+  if(state.count>5) return fail("Too many attempts. Try again later.",429);
+  let data:FormData;
+  try {data=await request.formData();} catch {return fail("Invalid form data.",400);}
+  if(str(data,"website")) return fail("Invalid submission.",400);
+  const jobId=str(data,"jobId",90), firstName=str(data,"firstName",100), lastName=str(data,"lastName",100);
+  const email=str(data,"email",254).toLowerCase(),phone=str(data,"phone",32);
+  const country=str(data,"country",100),city=str(data,"city",100);
+  const education=str(data,"education",120), institution=str(data,"institution",150);
+  const experience=str(data,"experience",20),currentEmployer=str(data,"currentEmployer",150);
+  const noticePeriod=str(data,"noticePeriod",100),linkedin=str(data,"linkedin",500);
+  const motivation=str(data,"motivation",1800);
+  if (!jobId || !firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\+?[0-9\s().-]{7,32}$/.test(phone) || !country || !city || !education || !experience || !Number.isFinite(Number(experience)) || Number(experience)<0 || Number(experience)>50 || str(data,"consent")!=="true" || str(data,"declaration")!=="true") return fail("Please complete the required fields.",400);
+  if (linkedin) {try {const u=new URL(linkedin); if(u.protocol!=="https:") return fail("LinkedIn URL must use HTTPS.",400);}catch{return fail("Invalid portfolio URL.",400);}}
+  const cv=data.get("resume");
+  if (!(cv instanceof File) || cv.size<1 || cv.size>MAX || !/\.(pdf|docx)$/i.test(cv.name)) return fail("A PDF or DOCX resume under 5 MB is required.",400);
+  const bytes=new Uint8Array(await cv.arrayBuffer());
+  if(!probableType(bytes,cv.name)) return fail("Resume does not match its file format.",400);
+  // Publication state checked AGAIN on server at submission time.
+  let job;
+  try {job=await getOpenPublishedJob(jobId);} catch {return fail("Unable to verify job availability.",503);}
+  if(!job) return fail("This position is not currently accepting applications.",409);
+  const statement=[motivation,"",`Residence: ${city}, ${country}`,`Education: ${education}`,`Institution: ${institution}`,`Experience: ${experience} years`, `Current employer: ${currentEmployer}`,`Notice period: ${noticePeriod}`,`Portfolio: ${linkedin}`].filter(Boolean).join("\n").slice(0,4500);
+  let applicantName:string;
+  try {
+    const created=await erpRequest("/api/resource/Job%20Applicant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({applicant_name:`${firstName} ${lastName}`,email_id:email,phone_number:phone,job_title:job.name,cover_letter:statement,status:"Open"})});
+    if(!created.ok) return fail("Application could not be saved. Please contact AFII recruitment.",502);
+    const json=await created.json() as {data?:{name?:string}};
+    if(!json.data?.name) return fail("Applicant record status could not be confirmed. Contact AFII HR before retrying.",502);
+    applicantName=json.data.name;
+  } catch {return fail("Application could not be saved. Please try again later.",502);}
+  try {
+    const form=new FormData();
+    form.set("file",new Blob([bytes],{type:cv.name.toLowerCase().endsWith(".pdf")?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}),cv.name.replace(/[^a-zA-Z0-9_.-]/g,"_").slice(-100));
+    form.set("doctype","Job Applicant");form.set("docname",applicantName);form.set("is_private","1");
+    const result=await erpRequest("/api/method/upload_file",{method:"POST",body:form});
+    if(!result.ok) throw new Error("Attachment rejected");
+    const info=await result.json() as {message?:{is_private?:number|boolean;attached_to_doctype?:string;attached_to_name?:string}};
+    if(!(info.message?.is_private === 1 || info.message?.is_private === true) || info.message.attached_to_doctype!=="Job Applicant" || info.message.attached_to_name!==applicantName) throw new Error("Private attachment not verified");
+  } catch {
+    // The applicant exists; do not encourage blind retries that create duplicates.
+    return NextResponse.json({ok:false,partial:true,reference:applicantName,error:"Applicant details were saved, but the resume attachment needs HR verification. Contact AFII recruitment with your reference; do not resubmit."},{status:502,headers:{"Cache-Control":"no-store"}});
+  }
+  return NextResponse.json({ok:true,reference:applicantName},{status:201,headers:{"Cache-Control":"no-store"}});
+}
