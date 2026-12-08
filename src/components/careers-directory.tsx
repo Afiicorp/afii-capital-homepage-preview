@@ -2,13 +2,13 @@
 import {useEffect, useMemo, useState} from "react";
 import type {CareerRole} from "@/lib/afii-careers-feed";
 
-type Filters = {query:string;company:string;country:string;city:string;department:string;designation:string;employmentType:string;workMode:string;careerStage:string;experience:string;sort:string};
-const initial: Filters = {query:"",company:"",country:"",city:"",department:"",designation:"",employmentType:"",workMode:"",careerStage:"",experience:"",sort:"title"};
+type Filters = {query:string;company:string;country:string;city:string;department:string;functionSbu:string;industry:string;designation:string;employmentType:string;workMode:string;careerStage:string;experience:string;sort:string};
+const initial: Filters = {query:"",company:"",country:"",city:"",department:"",functionSbu:"",industry:"",designation:"",employmentType:"",workMode:"",careerStage:"",experience:"",sort:"title"};
 type Field = Exclude<keyof Filters,"query"|"experience"|"sort">;
 const fields: {key:Field; label:string}[] = [
   {key:"country",label:"Country"}, {key:"city",label:"City"},
   {key:"company",label:"AFII company"}, {key:"designation",label:"Designation"},
-  {key:"department",label:"Department"}, {key:"employmentType",label:"Employment type"},
+  {key:"department",label:"Department"}, {key:"functionSbu",label:"Function / SBU"}, {key:"industry",label:"Industry"}, {key:"employmentType",label:"Employment type"},
   {key:"workMode",label:"Working arrangement"}, {key:"careerStage",label:"Career stage"},
 ];
 const clean = (v: string) => v.trim();
@@ -36,7 +36,7 @@ export default function CareersDirectory({jobs,configured,unavailable}:{jobs:Car
   useEffect(()=>{if (ready && filters.city && !countriesCities.includes(filters.city)) set("city","");},[ready,countriesCities,filters.city]);
   const result = useMemo(()=>jobs.filter(j=>{
     const q = filters.query.toLowerCase();
-    if(q && ![j.title,j.company,j.city,j.country,j.department,j.summary,j.id].join(" ").toLowerCase().includes(q)) return false;
+    if(q && ![j.title,j.company,j.city,j.country,j.department,j.functionSbu,j.industry,j.summary,j.id].join(" ").toLowerCase().includes(q)) return false;
     for (const field of fields) if (filters[field.key] && (field.key==="designation"?j.title:j[field.key])!==filters[field.key]) return false;
     if (filters.experience !== "") {
       const exp = Number(filters.experience);

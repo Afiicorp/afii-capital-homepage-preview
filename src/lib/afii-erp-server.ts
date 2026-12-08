@@ -24,6 +24,10 @@ export async function erpRequest(path: string, init: RequestInit = {}): Promise<
 export type ERPJob = {
   name: string; job_title?: string; company?: string; department?: string; location?: string;
   employment_type?: string; description?: string; status?: string; publish?: number | boolean;
+  custom_country?: string; custom_city?: string;
+  custom_minimum_experience_years?: number | string | null;
+  custom_maximum_experience_years?: number | string | null;
+  custom_work_mode?: string; custom_function__sbu?: string; custom_industry?: string;
 };
 export async function getOpenPublishedJob(name: string): Promise<ERPJob | null> {
   if (!/^[-A-Za-z0-9_.]{1,90}$/.test(name)) return null;

@@ -6,6 +6,8 @@ export type CareerRole = {
   country: string;
   city: string;
   department: string;
+  functionSbu: string;
+  industry: string;
   employmentType: string;
   workMode: string;
   careerStage: string;
@@ -19,7 +21,8 @@ export type CareerRole = {
 const str = (value: unknown, max = 250) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 const num = (value: unknown) =>
-  typeof value === "number" && Number.isFinite(value) ? value : NaN;
+  typeof value === "number" && Number.isFinite(value) ? value :
+  typeof value === "string" && value.trim() && Number.isFinite(Number(value)) ? Number(value) : NaN;
 
 function parseJob(value: unknown): CareerRole | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -43,7 +46,7 @@ function parseJob(value: unknown): CareerRole | null {
   }
   return {
     id, title, company, country, city,
-    department: str(obj.department), employmentType: str(obj.employmentType),
+    department: str(obj.department), functionSbu: str(obj.functionSbu), industry: str(obj.industry), employmentType: str(obj.employmentType),
     workMode: str(obj.workMode), careerStage: str(obj.careerStage),
     experienceMin, experienceMax, summary: str(obj.summary, 650), applyUrl,
   };
@@ -80,13 +83,13 @@ export async function loadPublishedCareers(): Promise<{jobs: CareerRole[]; confi
   }
 }
 
-// Published ERP Job Openings only. HR must explicitly configure location metadata for each public job.
-// e.g. {"HR-OPN-2026-0001":{"country":"India","city":"New Delhi","experienceMin":0,"experienceMax":5}}
+// Published ERP Job Openings only. Current Job Opening custom fields provide HR-owned metadata.
+// Legacy environment overrides are only fallback for pre-custom-field records.
 async function loadFromERP(): Promise<{jobs:CareerRole[];configured:boolean;unavailable:boolean}> {
   try {
     const overrides = JSON.parse(process.env.AFII_CAREERS_JOB_METADATA_JSON || "{}") as Record<string,Record<string,unknown>>;
     const query = new URLSearchParams({
-      fields: JSON.stringify(["name","job_title","company","department","location","employment_type","description","status","publish"]),
+      fields: JSON.stringify(["name","job_title","company","department","location","employment_type","description","status","publish","custom_country","custom_city","custom_minimum_experience_years","custom_maximum_experience_years","custom_work_mode","custom_function__sbu","custom_industry"]),
       filters: JSON.stringify([["status","=","Open"],["publish","=",1]]),
       limit_page_length: "100",
     });
@@ -101,14 +104,16 @@ async function loadFromERP(): Promise<{jobs:CareerRole[];configured:boolean;unav
         id: job.name,
         title: job.job_title,
         company: job.company,
-        country: override.country,
-        city: override.city,
+        country: job.custom_country || override.country,
+        city: job.custom_city || override.city,
         department: job.department,
         employmentType: job.employment_type,
-        workMode: override.workMode,
+        workMode: job.custom_work_mode || override.workMode,
+        functionSbu: job.custom_function__sbu,
+        industry: job.custom_industry,
         careerStage: override.careerStage,
-        experienceMin: override.experienceMin,
-        experienceMax: override.experienceMax,
+        experienceMin: job.custom_minimum_experience_years ?? override.experienceMin,
+        experienceMax: job.custom_maximum_experience_years ?? override.experienceMax,
         summary: override.summary || String(job.description || "").replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,650),
       });
     }).filter((j):j is CareerRole=>Boolean(j));
