@@ -28,6 +28,7 @@ export type ERPJob = {
   custom_minimum_experience_years?: number | string | null;
   custom_maximum_experience_years?: number | string | null;
   custom_work_mode?: string; custom_function__sbu?: string; custom_industry?: string;
+  custom_afii_application_questions?: unknown;
 };
 export async function getOpenPublishedJob(name: string): Promise<ERPJob | null> {
   if (!/^[-A-Za-z0-9_.]{1,90}$/.test(name)) return null;

@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {erpReady, erpRequest, getOpenPublishedJob} from "@/lib/afii-erp-server";
+import {parseAFIIQuestions,validateAFIIAnswers} from "@/lib/afii-career-questions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,10 +48,16 @@ export async function POST(request:NextRequest) {
   let job;
   try {job=await getOpenPublishedJob(jobId);} catch {return fail("Unable to verify job availability.",503);}
   if(!job) return fail("This position is not currently accepting applications.",409);
+  const questions=parseAFIIQuestions(job.custom_afii_application_questions);
+  let supplied:unknown;
+  try {supplied=JSON.parse(str(data,"careerAnswers",80000)||"{}");}
+  catch {return fail("Invalid position-specific answers.",400);}
+  const checked=validateAFIIAnswers(questions,supplied);
+  if(!checked.ok)return fail("Please complete the required position-specific questions.",400);
   const statement=[motivation,"",`Residence: ${city}, ${country}`,`Education: ${education}`,`Institution: ${institution}`,`Experience: ${experience} years`, `Current employer: ${currentEmployer}`,`Notice period: ${noticePeriod}`,`Portfolio: ${linkedin}`].filter(Boolean).join("\n").slice(0,4500);
   let applicantName:string;
   try {
-    const created=await erpRequest("/api/resource/Job%20Applicant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({applicant_name:`${firstName} ${lastName}`,email_id:email,phone_number:phone,job_title:job.name,cover_letter:statement,status:"Open"})});
+    const created=await erpRequest("/api/resource/Job%20Applicant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({applicant_name:`${firstName} ${lastName}`,email_id:email,phone_number:phone,job_title:job.name,cover_letter:statement,status:"Open",...(checked.rows.length?{custom_afii_question_responses:checked.rows}: {})})});
     if(!created.ok) return fail("Application could not be saved. Please contact AFII recruitment.",502);
     const json=await created.json() as {data?:{name?:string}};
     if(!json.data?.name) return fail("Applicant record status could not be confirmed. Contact AFII HR before retrying.",502);
