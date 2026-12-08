@@ -13,3 +13,47 @@
 .afi-job-jd table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:16px 0}
 .afi-job-jd th,.afi-job-jd td{border:1px solid #d8e1e5;padding:8px 10px}
 .afi-job-jd blockquote{border-left:3px solid #b68e50;padding-left:14px}
+/* AFII_CAREERS_V4_LAYOUT_20261208 â€” scoped job-detail layout polish */
+.afi-job-columns{align-items:start;}
+.afi-job-columns > .afi-job-panel{min-width:0;}
+/* The position panel stays visible while the long JD scrolls on desktop. */
+@media(min-width:761px){
+  .afi-job-columns > aside.afi-job-panel{
+    position:sticky;
+    top:92px;
+    align-self:start;
+    max-height:calc(100vh - 108px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+}
+/* Reset global Careers paragraph scaling inside the rich ERPNext job description. */
+.afi-job-detail .afi-job-jd,
+.afi-job-detail .afi-job-jd p,
+.afi-job-detail .afi-job-jd li,
+.afi-job-detail .afi-job-jd blockquote,
+.afi-job-detail .afi-job-jd td,
+.afi-job-detail .afi-job-jd th{
+  font-size:16.5px;
+  line-height:1.65;
+  letter-spacing:normal;
+}
+.afi-job-detail .afi-job-jd p{margin:0 0 16px;}
+.afi-job-detail .afi-job-jd li{margin:5px 0;}
+.afi-job-detail .afi-job-jd :is(h1,h2,h3,h4,h5,h6){
+  font-size:19px;
+  line-height:1.4;
+  font-weight:700;
+  letter-spacing:normal;
+  margin:27px 0 12px;
+  color:#173b49;
+}
+.afi-job-detail .afi-job-jd :is(h4,h5,h6){font-size:17px;}
+.afi-job-detail .afi-job-jd :is(ul,ol){margin:0 0 20px;padding-left:25px;}
+.afi-job-detail .afi-job-jd :is(div,span){font-size:inherit;}
+@media(max-width:760px){
+  .afi-job-columns > aside.afi-job-panel{position:static;max-height:none;overflow:visible;}
+  .afi-job-detail .afi-job-jd,
+  .afi-job-detail .afi-job-jd p,
+  .afi-job-detail .afi-job-jd li{font-size:16px;line-height:1.65;}
+}

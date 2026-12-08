@@ -32,3 +32,15 @@
 @media(max-width:540px){.afi-careers-directory{padding:36px 0 60px}.afi-cd-layout{gap:17px}.afi-cd-sidebar{grid-template-columns:1fr}.afi-cd-sidebar,.afi-cd-results{padding:19px}.afi-cd-resulthead{align-items:start;flex-direction:column}}
 
 .afi-cd-job .afi-cd-summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.6;max-width:72ch}
+/* AFII_CAREERS_V4_LAYOUT_20261208 â€” show the full role-specific job summary */
+.afi-cd-job .afi-cd-summary{
+  display:block;
+  -webkit-line-clamp:unset;
+  -webkit-box-orient:initial;
+  overflow:visible;
+  max-width:72ch;
+  font-size:15px;
+  line-height:1.65;
+  white-space:normal;
+  overflow-wrap:break-word;
+}

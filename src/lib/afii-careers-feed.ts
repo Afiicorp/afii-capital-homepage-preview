@@ -50,7 +50,7 @@ function parseJob(value: unknown): CareerRole | null {
     id, title, company, country, city,
     department: str(obj.department), functionSbu: str(obj.functionSbu), industry: str(obj.industry), employmentType: str(obj.employmentType),
     workMode: str(obj.workMode), careerStage: str(obj.careerStage),
-    experienceMin, experienceMax, summary: str(obj.summary, 420),
+    experienceMin, experienceMax, summary: str(obj.summary, 1600),
     descriptionHtml: str(obj.descriptionHtml, 60000), applyUrl,
   };
 }
@@ -92,7 +92,7 @@ function jobSummary(description: string): string {
   const text = sanitizeHtml(description.replace(/<\/(?:p|div|li|h[1-6])>/gi, " $&"),
     {allowedTags: [], allowedAttributes: {}}).replace(/\s+/g, " ").trim();
   const section = text.match(/Job Summary\s*[:–-]?\s*(.*?)(?=Roles\s*(?:&|and)\s*Responsibilities|Skills\s*(?:&|and)\s*Qualifications|Interview Process|$)/i);
-  return (section?.[1]?.trim() || text).slice(0, 380);
+  return (section?.[1]?.trim() || text).slice(0, 1600);
 }
 
 // Published ERP Job Openings only. Current Job Opening custom fields provide HR-owned metadata.
