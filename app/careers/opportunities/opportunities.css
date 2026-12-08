@@ -44,3 +44,7 @@
   white-space:normal;
   overflow-wrap:break-word;
 }
+
+/* AFII CAREERS V5: compact role listing with title, five fact chips and detail link */
+.afi-cd-job h3{margin-top:0;margin-bottom:17px}
+.afi-cd-job .afi-cd-tags{margin-top:0}

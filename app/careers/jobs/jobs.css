@@ -57,3 +57,26 @@
   .afi-job-detail .afi-job-jd p,
   .afi-job-detail .afi-job-jd li{font-size:16px;line-height:1.65;}
 }
+
+/* AFII CAREERS V5: application form progress tracking only */
+.afi-job-form-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,310px);gap:24px;align-items:start}
+.afi-job-form-layout>.afi-job-form{min-width:0}
+.afi-application-tracker{position:sticky;top:94px;align-self:start;min-width:0;background:#fff;border:1px solid #d6e2e7;border-radius:17px;padding:24px;color:#163b49}
+.afi-application-tracker h2{margin:0 0 10px;font-size:21px;line-height:1.25}
+.afi-application-count{font-size:13px!important;margin:0 0 12px!important;color:#506b76!important}
+.afi-application-meter{height:7px;border-radius:99px;overflow:hidden;background:#e8eef1;margin-bottom:23px}
+.afi-application-meter>span{display:block;height:100%;background:#2a6656;border-radius:99px;transition:width .2s}
+.afi-application-stages{list-style:none;margin:0;padding:0}
+.afi-application-stages li{position:relative;padding:0 0 25px}
+.afi-application-stages li:not(:last-child):before{content:"";position:absolute;left:17px;top:36px;bottom:0;width:2px;background:#d9e3e7}
+.afi-application-stages li.is-complete:not(:last-child):before{background:#2a6656}
+.afi-application-stages a{display:flex;align-items:flex-start;gap:13px;color:#173d49;text-decoration:none}
+.afi-application-stages a:hover strong{text-decoration:underline}
+.afi-application-circle{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;border:2px solid #bfcfd7;background:#fff;color:#4a6774}
+.is-complete .afi-application-circle{color:#fff;background:#2a6656;border-color:#2a6656}
+.afi-application-stages strong,.afi-application-stages small{display:block}
+.afi-application-stages strong{font-size:13px;line-height:1.4}
+.afi-application-stages small{margin-top:3px;font-size:12px;color:#607983}
+.afi-application-hint{font-size:12px!important;line-height:1.5!important;color:#607983!important;margin:4px 0 0!important}
+.afi-job-fields h2[id]{scroll-margin-top:100px}
+@media(max-width:930px){.afi-job-form-layout{grid-template-columns:1fr}.afi-application-tracker{position:static;order:-1}}
