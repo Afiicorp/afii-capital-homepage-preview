@@ -1,4 +1,5 @@
 import {erpReady, erpRequest, type ERPJob} from "@/lib/afii-erp-server";
+import sanitizeHtml from "sanitize-html";
 export type CareerRole = {
   id: string;
   title: string;
@@ -14,6 +15,7 @@ export type CareerRole = {
   experienceMin: number;
   experienceMax: number;
   summary: string;
+  descriptionHtml: string;
   // Only AFII's approved internal job feed is allowed to supply this.
   applyUrl?: string;
 };
@@ -48,7 +50,8 @@ function parseJob(value: unknown): CareerRole | null {
     id, title, company, country, city,
     department: str(obj.department), functionSbu: str(obj.functionSbu), industry: str(obj.industry), employmentType: str(obj.employmentType),
     workMode: str(obj.workMode), careerStage: str(obj.careerStage),
-    experienceMin, experienceMax, summary: str(obj.summary, 650), applyUrl,
+    experienceMin, experienceMax, summary: str(obj.summary, 420),
+    descriptionHtml: str(obj.descriptionHtml, 60000), applyUrl,
   };
 }
 
@@ -83,6 +86,15 @@ export async function loadPublishedCareers(): Promise<{jobs: CareerRole[]; confi
   }
 }
 
+// Produce a short role-specific summary without duplicating the entire About Us/JD.
+// The original formatted HTML is separately preserved for the job-detail page.
+function jobSummary(description: string): string {
+  const text = sanitizeHtml(description.replace(/<\/(?:p|div|li|h[1-6])>/gi, " $&"),
+    {allowedTags: [], allowedAttributes: {}}).replace(/\s+/g, " ").trim();
+  const section = text.match(/Job Summary\s*[:–-]?\s*(.*?)(?=Roles\s*(?:&|and)\s*Responsibilities|Skills\s*(?:&|and)\s*Qualifications|Interview Process|$)/i);
+  return (section?.[1]?.trim() || text).slice(0, 380);
+}
+
 // Published ERP Job Openings only. Current Job Opening custom fields provide HR-owned metadata.
 // Legacy environment overrides are only fallback for pre-custom-field records.
 async function loadFromERP(): Promise<{jobs:CareerRole[];configured:boolean;unavailable:boolean}> {
@@ -114,7 +126,8 @@ async function loadFromERP(): Promise<{jobs:CareerRole[];configured:boolean;unav
         careerStage: override.careerStage,
         experienceMin: job.custom_minimum_experience_years ?? override.experienceMin,
         experienceMax: job.custom_maximum_experience_years ?? override.experienceMax,
-        summary: override.summary || String(job.description || "").replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,650),
+        summary: override.summary || jobSummary(String(job.description || "")),
+        descriptionHtml: String(job.description || ""),
       });
     }).filter((j):j is CareerRole=>Boolean(j));
     return {jobs,configured:true,unavailable:false};

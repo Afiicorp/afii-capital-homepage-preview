@@ -16,12 +16,12 @@ export default function CareersApplication({jobId,jobTitle}:{jobId:string;jobTit
    const selected=event.target.files?.[0]||null;
    if(!selected){setFile(null);setFileError("");return;}
    const extension=selected.name.split(".").pop()?.toLowerCase();
-   if(!extension||!["pdf","docx"].includes(extension)||selected.size>MAX_FILE||selected.size===0){
-     setFile(null);setFileError("Please select a non-empty PDF or DOCX file, up to 5 MB.");event.target.value="";return;
+   if(!extension||extension!=="pdf"||(selected.type && selected.type!=="application/pdf")||selected.size>MAX_FILE||selected.size===0){
+     setFile(null);setFileError("Please select a non-empty PDF file, up to 5 MB.");event.target.value="";return;
    }
    setFile(selected);setFileError("");
  };
- const submit=(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!file){setFileError("A PDF or DOCX resume is required.");return;}setReview(true);};
+ const submit=(event:FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!file){setFileError("A PDF resume is required.");return;}setReview(true);};
  const send = async()=>{
    if(!file || sending) return;
    setSending(true);setResult(null);
@@ -45,7 +45,7 @@ export default function CareersApplication({jobId,jobTitle}:{jobId:string;jobTit
    <div className="afi-job-grid">{input("firstName","First name",{required:true})}{input("lastName","Last name",{required:true})}{input("email","Email address",{type:"email",required:true})}{input("phone","Phone with country code",{type:"tel",required:true,maxLength:32})}{input("country","Country of residence",{required:true})}{input("city","Current city",{required:true})}</div>
    <h2>02 / Qualifications and experience</h2><div className="afi-job-grid">{input("education","Highest qualification",{required:true})}{input("institution","University / institution")}
    <label>Relevant experience (years) *<select value={data.experience} required onChange={e=>update("experience",e.target.value)}><option value="">Choose experience</option>{Array.from({length:51},(_,i)=>i/2).map(n=><option key={n} value={n}>{n} years</option>)}</select></label>{input("currentEmployer","Current / most recent employer")}{input("noticePeriod","Notice period")}{input("linkedin","LinkedIn / portfolio URL",{type:"url",maxLength:500,placeholder:"https://..."})}</div>
-   <h2>03 / Resume and statement</h2><label>Resume (PDF/DOCX, max 5 MB) *<input type="file" accept=".pdf,.docx" required onChange={upload}/></label>{fileError&&<p className="afi-job-error" role="alert">{fileError}</p>}
+   <h2>03 / Resume and statement</h2><label>Resume (PDF only, max 5 MB) *<input type="file" accept=".pdf,application/pdf" required onChange={upload}/></label>{fileError&&<p className="afi-job-error" role="alert">{fileError}</p>}
    <label>Why are you interested in this role?<textarea maxLength={1800} rows={5} value={data.motivation} onChange={e=>update("motivation",e.target.value)}/></label>
    <label className="afi-job-check"><input type="checkbox" checked={data.consent} required onChange={e=>update("consent",e.target.checked)}/><span>I have reviewed the <a href="/privacy-policy" target="_blank" rel="noreferrer">privacy policy</a> and consent to AFII processing my application data for recruitment.</span></label>
    <label className="afi-job-check"><input type="checkbox" checked={data.declaration} required onChange={e=>update("declaration",e.target.checked)}/><span>I confirm that the information I have entered is accurate.</span></label>

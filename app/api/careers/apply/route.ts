@@ -13,8 +13,6 @@ function str(data:FormData,key:string,max=200) {
 function probableType(buf:Uint8Array,name:string) {
   const lower=name.toLowerCase();
   if (lower.endsWith(".pdf")) return buf.length>=5 && [37,80,68,70,45].every((x,i)=>buf[i]===x);
-  // DOCX is ZIP-based. Header alone does not guarantee a valid or safe Office document.
-  if (lower.endsWith(".docx")) return buf.length>=4 && buf[0]===80 && buf[1]===75 && buf[2]===3 && buf[3]===4;
   return false;
 }
 export async function POST(request:NextRequest) {
@@ -42,7 +40,7 @@ export async function POST(request:NextRequest) {
   if (!jobId || !firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\+?[0-9\s().-]{7,32}$/.test(phone) || !country || !city || !education || !experience || !Number.isFinite(Number(experience)) || Number(experience)<0 || Number(experience)>50 || str(data,"consent")!=="true" || str(data,"declaration")!=="true") return fail("Please complete the required fields.",400);
   if (linkedin) {try {const u=new URL(linkedin); if(u.protocol!=="https:") return fail("LinkedIn URL must use HTTPS.",400);}catch{return fail("Invalid portfolio URL.",400);}}
   const cv=data.get("resume");
-  if (!(cv instanceof File) || cv.size<1 || cv.size>MAX || !/\.(pdf|docx)$/i.test(cv.name)) return fail("A PDF or DOCX resume under 5 MB is required.",400);
+  if (!(cv instanceof File) || cv.size<1 || cv.size>MAX || !/\.pdf$/i.test(cv.name)) return fail("A PDF resume under 5 MB is required.",400);
   const bytes=new Uint8Array(await cv.arrayBuffer());
   if(!probableType(bytes,cv.name)) return fail("Resume does not match its file format.",400);
   // Publication state checked AGAIN on server at submission time.
@@ -60,7 +58,7 @@ export async function POST(request:NextRequest) {
   } catch {return fail("Application could not be saved. Please try again later.",502);}
   try {
     const form=new FormData();
-    form.set("file",new Blob([bytes],{type:cv.name.toLowerCase().endsWith(".pdf")?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}),cv.name.replace(/[^a-zA-Z0-9_.-]/g,"_").slice(-100));
+    form.set("file",new Blob([bytes],{type:"application/pdf"}),cv.name.replace(/[^a-zA-Z0-9_.-]/g,"_").slice(-100));
     form.set("doctype","Job Applicant");form.set("docname",applicantName);form.set("is_private","1");
     const result=await erpRequest("/api/method/upload_file",{method:"POST",body:form});
     if(!result.ok) throw new Error("Attachment rejected");

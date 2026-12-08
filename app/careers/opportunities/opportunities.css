@@ -30,3 +30,5 @@
 .afi-cd-note{font-size:12px!important;margin:24px 0 0!important;color:#60747c!important}
 @media(max-width:820px){.afi-cd-layout{grid-template-columns:1fr}.afi-cd-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.afi-cd-sidebar h2{grid-column:1/-1}}
 @media(max-width:540px){.afi-careers-directory{padding:36px 0 60px}.afi-cd-layout{gap:17px}.afi-cd-sidebar{grid-template-columns:1fr}.afi-cd-sidebar,.afi-cd-results{padding:19px}.afi-cd-resulthead{align-items:start;flex-direction:column}}
+
+.afi-cd-job .afi-cd-summary{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.6;max-width:72ch}
