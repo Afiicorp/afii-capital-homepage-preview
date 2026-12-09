@@ -4,7 +4,7 @@ import {parseAFIIQuestions,validateAFIIAnswers} from "@/lib/afii-career-question
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const MAX = 5 * 1024 * 1024;
+const MAX = 3 * 1024 * 1024;
 const limit = new Map<string,{count:number;since:number}>();
 function fail(message:string, status:number) {return NextResponse.json({ok:false,error:message},{status,headers:{"Cache-Control":"no-store"}});}
 function str(data:FormData,key:string,max=200) {
@@ -31,6 +31,24 @@ export async function POST(request:NextRequest) {
   let data:FormData;
   try {data=await request.formData();} catch {return fail("Invalid form data.",400);}
   if(str(data,"website")) return fail("Invalid submission.",400);
+  // Fail closed: a token must be verified server-side before any applicant is created.
+  const turnstileSecret=process.env.AFII_TURNSTILE_SECRET_KEY;
+  if(!turnstileSecret) return fail("Application verification is unavailable.",503);
+  const turnstileToken=str(data,"turnstileToken",2048);
+  if(!turnstileToken)return fail("Complete the security verification.",400);
+  let verified=false;
+  try {
+    const body=new URLSearchParams({secret:turnstileSecret,response:turnstileToken});
+    const check=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{
+      method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body,
+      cache:"no-store",signal:AbortSignal.timeout(10000)
+    });
+    const verdict=await check.json() as {success?:boolean;hostname?:string;action?:string};
+    verified=check.ok && verdict.success===true &&
+      (verdict.hostname==="www.afii.eu" || verdict.hostname==="afii.eu") &&
+      verdict.action==="career_apply";
+  } catch {verified=false;}
+  if(!verified)return fail("Security verification failed. Refresh and try again.",403);
   const jobId=str(data,"jobId",90), firstName=str(data,"firstName",100), lastName=str(data,"lastName",100);
   const email=str(data,"email",254).toLowerCase(),phone=str(data,"phone",32);
   const country=str(data,"country",100),city=str(data,"city",100);
@@ -55,6 +73,16 @@ export async function POST(request:NextRequest) {
   const checked=validateAFIIAnswers(questions,supplied);
   if(!checked.ok)return fail("Please complete the required position-specific questions.",400);
   const statement=[motivation,"",`Residence: ${city}, ${country}`,`Education: ${education}`,`Institution: ${institution}`,`Experience: ${experience} years`, `Current employer: ${currentEmployer}`,`Notice period: ${noticePeriod}`,`Portfolio: ${linkedin}`].filter(Boolean).join("\n").slice(0,4500);
+  // Best-effort duplicate check before create; a concurrent-request uniqueness
+  // constraint is still required before the public launch.
+  try {
+    const filters=JSON.stringify([["email_id","=",email],["job_title","=",job.name]]);
+    const url=`/api/resource/Job%20Applicant?fields=${encodeURIComponent(JSON.stringify(["name"]))}&filters=${encodeURIComponent(filters)}&limit_page_length=1`;
+    const dup=await erpRequest(url);
+    if(!dup.ok)return fail("Applicant duplication check unavailable.",503);
+    const found=await dup.json() as {data?:{name:string}[]};
+    if((found.data?.length||0)>0)return fail("An application for this position already exists. Please contact AFII HR rather than applying again.",409);
+  } catch {return fail("Unable to verify existing applications.",503);}
   let applicantName:string;
   try {
     const created=await erpRequest("/api/resource/Job%20Applicant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({applicant_name:`${firstName} ${lastName}`,email_id:email,phone_number:phone,job_title:job.name,cover_letter:statement,status:"Open",...(checked.rows.length?{custom_afii_question_responses:checked.rows}: {})})});
