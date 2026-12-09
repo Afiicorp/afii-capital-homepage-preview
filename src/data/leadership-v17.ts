@@ -28,6 +28,7 @@ export const leadershipPeople = [
   { name:"Michel Buffat", initials:"MB", role:"Strategic Partner — AGENOVA", city:"Switzerland · Europe", image:"/images/team-michel-buffat.JPG", linkedin:null },
   { name:"Vikram Kaushal", initials:"VK", role:"Asset Management & Investment Platforms", city:"India", image:"/images/team-vikram-kaushal.jpg", linkedin:null },
   { name:"Johann Mair", initials:"JM", role:"Senior Partner", city:"Munich · K3M", image:"/images/team-johann-mair.png", linkedin:null },
+  { name:"Dina Al Ubeidi", initials:"DA", role:"Vice President — Strategic Alliances & Dubai Business", city:"Dubai · UAE", image:"/images/team-dina-al-ubeidi.png", linkedin:"https://www.linkedin.com/in/dinaalubeidi" },
   { name:"Arun Lohiya", initials:"AL", role:"Senior Advisor — Aviation Business", city:"Ahmedabad", image:"/images/team-arun-lohiya.jpg", linkedin:"https://linkedin.com/in/14111960" },
   { name:"Punam Bhasin", initials:"PB", role:"Director — AFII Corp (India)", city:"India", image:"/images/team-punam-bhasin.jpg", linkedin:"https://www.linkedin.com/in/punam-bhasin-gandhi-3821a4109/" },
   { name:"Ralph Ketelhut", initials:"RK", role:"Senior Partner (K3M)", city:"Munich", image:"/images/team-ralph-ketelhut.jpg", linkedin:"https://www.linkedin.com/in/ralph-ketelhut-28850529/" },

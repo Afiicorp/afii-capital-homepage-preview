@@ -187,6 +187,14 @@ export const leaderProfiles: Readonly<Record<string, LeaderProfile>> = {
           }
     ]
   },
+  "Dina Al Ubeidi": {
+    paragraphs: [
+      "Dina Al Ubeidi serves as Vice President — Strategic Alliances & Dubai Business at AFII, supporting regional relationships and strategic-alliance engagement in the United Arab Emirates.",
+      "Her publicly documented professional activity includes executive search, talent intelligence and leadership advisory in Dubai. Public professional coverage identifies her as the founder and chief executive of Chronicle, a Dubai-based executive-search and talent-intelligence firm."
+    ],
+    reference: { label: "LinkedIn professional profile", url: "https://www.linkedin.com/in/dinaalubeidi" },
+    extraReference: { label: "Public professional coverage", url: "https://www.linkedin.com/posts/thegulfmagazine_dina-al-ubeidi-is-the-founder-and-chief-executive-activity-7504477512400539648-hDz3" }
+  },
   "Arun Lohiya": {
     paragraphs: [
       "Arun Lohiya is listed in AFII's published leadership directory as senior adviser for aviation business. His professional activity has included commentary on aircraft finance and the commercial case for business aviation in India.",
