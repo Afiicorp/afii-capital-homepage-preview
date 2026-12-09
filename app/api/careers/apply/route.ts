@@ -93,7 +93,19 @@ export async function POST(request:NextRequest) {
   } catch {return fail("Unable to verify existing applications.",503);}
   let applicantName:string;
   try {
-    const created=await erpRequest("/api/resource/Job%20Applicant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({applicant_name:`${firstName} ${lastName}`,email_id:email,phone_number:phone,job_title:job.name,cover_letter:statement,status:"Open",...(checked.rows.length?{custom_afii_question_responses:checked.rows}: {})})});
+    const created=await erpRequest("/api/resource/Job%20Applicant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({applicant_name:`${firstName} ${lastName}`,email_id:email,phone_number:phone,job_title:job.name,cover_letter:statement,status:"Open",
+      // Structured V10 fields (production metadata + MariaDB columns verified 10/10).
+      custom_afii_residence_country:country,
+      custom_afii_current_city:city,
+      custom_afii_preferred_city:preferredCity,
+      custom_afii_professional_status:professionalStatus,
+      custom_afii_highest_qualification:education,
+      custom_afii_institution:institution,
+      custom_afii_experience_years:Number(experience),
+      custom_afii_current_employer:currentEmployer,
+      custom_afii_notice_period:noticePeriod,
+      custom_afii_portfolio_url:linkedin,
+      ...(checked.rows.length?{custom_afii_question_responses:checked.rows}: {})})});
     if(!created.ok) return fail("Application could not be saved. Please contact AFII recruitment.",502);
     const json=await created.json() as {data?:{name?:string}};
     if(!json.data?.name) return fail("Applicant record status could not be confirmed. Contact AFII HR before retrying.",502);
