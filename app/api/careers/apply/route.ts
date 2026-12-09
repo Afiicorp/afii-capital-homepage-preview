@@ -18,7 +18,7 @@ function probableType(buf:Uint8Array,name:string) {
 }
 export async function POST(request:NextRequest) {
   if (!erpReady() || process.env.AFII_CAREERS_SUBMISSION_ENABLED!=="true") return fail("Applications are temporarily unavailable.",503);
-  if (request.headers.get("content-length") && Number(request.headers.get("content-length"))>MAX+20000) return fail("Upload exceeds 5 MB.",413);
+  if (request.headers.get("content-length") && Number(request.headers.get("content-length"))>MAX+20000) return fail("Upload exceeds 3 MB.",413);
   const origin=request.headers.get("origin");
   if (!origin || !["https://afii.eu","https://www.afii.eu", ...(process.env.NODE_ENV==="development"?["http://localhost:3000","http://127.0.0.1:3000","http://localhost:3102","http://127.0.0.1:3102"]:[])].includes(origin)) return fail("Invalid request origin.",403);
   // Best-effort local protection only; deploy Cloudflare WAF/Turnstile before public launch.
@@ -56,10 +56,10 @@ export async function POST(request:NextRequest) {
   const experience=str(data,"experience",20),currentEmployer=str(data,"currentEmployer",150);
   const noticePeriod=str(data,"noticePeriod",100),linkedin=str(data,"linkedin",500);
   const motivation=str(data,"motivation",1800);
-  if (!jobId || !firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\+?[0-9\s().-]{7,32}$/.test(phone) || !country || !city || !education || !experience || !Number.isFinite(Number(experience)) || Number(experience)<0 || Number(experience)>50 || str(data,"consent")!=="true" || str(data,"declaration")!=="true") return fail("Please complete the required fields.",400);
+  if (!jobId || !firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\+?[0-9\s().-]{7,32}$/.test(phone) || !country || !city || !education || !institution || !currentEmployer || !noticePeriod || !linkedin || !motivation || !experience || !Number.isFinite(Number(experience)) || Number(experience)<0 || Number(experience)>50 || str(data,"consent")!=="true" || str(data,"declaration")!=="true") return fail("Please complete the required fields.",400);
   if (linkedin) {try {const u=new URL(linkedin); if(u.protocol!=="https:") return fail("LinkedIn URL must use HTTPS.",400);}catch{return fail("Invalid portfolio URL.",400);}}
   const cv=data.get("resume");
-  if (!(cv instanceof File) || cv.size<1 || cv.size>MAX || !/\.pdf$/i.test(cv.name)) return fail("A PDF resume under 5 MB is required.",400);
+  if (!(cv instanceof File) || cv.size<1 || cv.size>MAX || !/\.pdf$/i.test(cv.name)) return fail("A PDF resume under 3 MB is required.",400);
   const bytes=new Uint8Array(await cv.arrayBuffer());
   if(!probableType(bytes,cv.name)) return fail("Resume does not match its file format.",400);
   // Publication state checked AGAIN on server at submission time.

@@ -46,8 +46,8 @@ export default function CareersApplication({jobId,jobTitle,questions}:{jobId:str
  };
  const stageDone = [
    Boolean(data.firstName.trim() && data.lastName.trim() && data.email.trim() && data.phone.trim() && data.country.trim() && data.city.trim()),
-   Boolean(data.education.trim() && data.experience !== ""),
-   Boolean(file && data.consent && data.declaration),
+   Boolean(data.education.trim() && data.institution.trim() && data.experience !== "" && data.currentEmployer.trim() && data.noticePeriod.trim() && data.linkedin.trim()),
+   Boolean(file && data.motivation.trim() && data.consent && data.declaration),
    ... (questions.length ? [customDone] : []),
  ];
  const completedSteps = stageDone.filter(Boolean).length;
@@ -73,15 +73,29 @@ export default function CareersApplication({jobId,jobTitle,questions}:{jobId:str
  return <><Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onLoad={()=>setWidgetLoaded(true)}/><div className="afi-job-form-layout"><div className="afi-job-panel afi-job-form">
   {result&&<p role="status" className={result.ok?"afi-job-review":"afi-job-error"}>{result.message}</p>}
   {result?.ok ? <p>AFII HR will review your application. Please retain your reference number.</p> :
-  (review?<div role="status" className="afi-job-review"><h2>Review your application</h2><p><strong>Job:</strong> {jobTitle} ({jobId})</p><p><strong>Name:</strong> {data.firstName} {data.lastName}</p><p><strong>Email:</strong> {data.email}</p><p><strong>City:</strong> {data.city}, {data.country}</p><p><strong>CV selected:</strong> {file?.name}</p>{questions.map(q=><p key={q.id}><strong>{q.label}:</strong> {answers[q.id]||"Not provided"}</p>)}<p>Check the information above before sending.</p>
+  (review?<div role="status" className="afi-job-review"><h2>Review your application</h2><p><strong>Job:</strong> {jobTitle} ({jobId})</p><p><strong>Name:</strong> {data.firstName} {data.lastName}</p><p><strong>Email:</strong> {data.email}</p><div className="afi-career-review-all" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",columnGap:28,rowGap:9}}>
+    {([
+      ["First name",data.firstName],["Last name",data.lastName],["Email address",data.email],
+      ["Phone with country code",data.phone],["Country of residence",data.country],["Current city",data.city],
+      ["Highest qualification",data.education],["University / institution",data.institution],
+      ["Relevant experience (years)",data.experience],["Current / most recent employer",data.currentEmployer],
+      ["Notice period",data.noticePeriod],["LinkedIn / portfolio",data.linkedin],
+      ["Resume PDF",file?.name||""],
+    ] as [string,string][]).map(([label,value])=><p key={label} style={{overflowWrap:"anywhere",margin:"0 0 8px"}}><strong>{label}:</strong> {value||"Not provided"}</p>)}
+    </div>
+    <div style={{marginTop:16}}><strong>Why are you interested in this role?</strong><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{data.motivation||"Not provided"}</p></div>
+    {questions.length>0 && <div style={{marginTop:16}}><h3>Position-specific questions</h3>{questions.map(q=><p key={q.id} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}><strong>{q.label}:</strong> {answers[q.id]||"Not provided"}</p>)}</div>}
+    <p><strong>Privacy policy consent:</strong> {data.consent?"Confirmed":"Not confirmed"}</p>
+    <p><strong>Declaration of accuracy:</strong> {data.declaration?"Confirmed":"Not confirmed"}</p>
+    <p>Review all the information above before sending your application.</p>
     <div ref={widgetRef} aria-label="Security verification" />
-    {!siteKey&&<p role="alert">Application verification is not configured.</p>}<button type="button" className="afi-job-primary" onClick={()=>setReview(false)}>Edit details</button><button type="button" className="afi-job-primary" disabled={sending || !turnstileToken} onClick={send}>{sending?"Submitting...":"Submit application"}</button></div>
+    {!siteKey&&<p role="alert">Application verification is not configured.</p>}<div className="afi-career-review-actions" style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:"14px",marginTop:"24px"}}><button type="button" className="afi-job-primary" onClick={()=>setReview(false)}>Edit details</button><button type="button" className="afi-job-primary" disabled={sending || !turnstileToken} onClick={send}>{sending?"Submitting...":"Submit application"}</button></div></div>
   : <form onSubmit={submit} className="afi-job-fields"><h2 id="afi-application-step-1">01 / Candidate information</h2><p>All fields marked * are required. Please check your information carefully.</p>
    <div className="afi-job-grid">{input("firstName","First name",{required:true})}{input("lastName","Last name",{required:true})}{input("email","Email address",{type:"email",required:true})}{input("phone","Phone with country code",{type:"tel",required:true,maxLength:32})}{input("country","Country of residence",{required:true})}{input("city","Current city",{required:true})}</div>
-   <h2 id="afi-application-step-2">02 / Qualifications and experience</h2><div className="afi-job-grid">{input("education","Highest qualification",{required:true})}{input("institution","University / institution")}
-   <label>Relevant experience (years) *<select value={data.experience} required onChange={e=>update("experience",e.target.value)}><option value="">Choose experience</option>{Array.from({length:51},(_,i)=>i/2).map(n=><option key={n} value={n}>{n} years</option>)}</select></label>{input("currentEmployer","Current / most recent employer")}{input("noticePeriod","Notice period")}{input("linkedin","LinkedIn / portfolio URL",{type:"url",maxLength:500,placeholder:"https://..."})}</div>
+   <h2 id="afi-application-step-2">02 / Qualifications and experience</h2><div className="afi-job-grid">{input("education","Highest qualification",{required:true})}{input("institution","University / institution",{required:true})}
+   <label>Relevant experience (years) *<select value={data.experience} required onChange={e=>update("experience",e.target.value)}><option value="">Choose experience</option>{Array.from({length:51},(_,i)=>i/2).map(n=><option key={n} value={n}>{n} years</option>)}</select></label>{input("currentEmployer","Current / most recent employer",{required:true})}{input("noticePeriod","Notice period",{required:true})}{input("linkedin","LinkedIn / portfolio URL",{required:true,type:"url",maxLength:500,placeholder:"https://..."})}</div>
    <h2 id="afi-application-step-3">03 / Resume and statement</h2><label>Resume (PDF only, max 3 MB) *<input type="file" accept=".pdf,application/pdf" required onChange={upload}/></label>{fileError&&<p className="afi-job-error" role="alert">{fileError}</p>}
-   <label>Why are you interested in this role?<textarea maxLength={1800} rows={5} value={data.motivation} onChange={e=>update("motivation",e.target.value)}/></label>
+   <label>Why are you interested in this role? *<textarea required maxLength={1800} rows={5} value={data.motivation} onChange={e=>update("motivation",e.target.value)}/></label>
    <label className="afi-job-check"><input type="checkbox" checked={data.consent} required onChange={e=>update("consent",e.target.checked)}/><span>I have reviewed the <a href="/privacy-policy" target="_blank" rel="noreferrer">privacy policy</a> and consent to AFII processing my application data for recruitment.</span></label>
    <label className="afi-job-check"><input type="checkbox" checked={data.declaration} required onChange={e=>update("declaration",e.target.checked)}/><span>I confirm that the information I have entered is accurate.</span></label>
    {questions.length>0 && <section className="afi-career-custom-fields" aria-label="Position-specific questions">
