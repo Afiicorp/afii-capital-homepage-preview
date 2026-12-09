@@ -3,9 +3,18 @@ import {useEffect,useRef,useState, type ChangeEvent, type FormEvent} from "react
 import Script from "next/script";
 import type {AFIIQuestion} from "@/lib/afii-career-questions";
 
-type Application = {firstName:string;lastName:string;email:string;phone:string;country:string;city:string;education:string;institution:string;experience:string;currentEmployer:string;noticePeriod:string;linkedin:string;motivation:string;consent:boolean;declaration:boolean};
-const blank:Application={firstName:"",lastName:"",email:"",phone:"",country:"",city:"",education:"",institution:"",experience:"",currentEmployer:"",noticePeriod:"",linkedin:"",motivation:"",consent:false,declaration:false};
+type Application = {firstName:string;lastName:string;email:string;phone:string;phoneCountryCode:string;country:string;city:string;preferredCity:string;dateOfBirth:string;gender:string;professionalStatus:string;education:string;institution:string;experience:string;currentEmployer:string;noticePeriod:string;linkedin:string;motivation:string;consent:boolean;declaration:boolean};
+const blank:Application={firstName:"",lastName:"",email:"",phone:"",phoneCountryCode:"+91",country:"",city:"",preferredCity:"",dateOfBirth:"",gender:"",professionalStatus:"",education:"",institution:"",experience:"",currentEmployer:"",noticePeriod:"",linkedin:"",motivation:"",consent:false,declaration:false};
 const MAX_FILE=3*1024*1024;
+const dialCodes = [
+  ["India", "+91"],["UAE", "+971"],["United Kingdom", "+44"],
+  ["United States / Canada", "+1"],["Germany", "+49"],["Singapore", "+65"],
+  ["Saudi Arabia", "+966"],["Qatar", "+974"],["Oman", "+968"],
+  ["Bahrain", "+973"],["Kuwait", "+965"],["Australia", "+61"],
+  ["France", "+33"],["Switzerland", "+41"]
+] as const;
+const formatPhone = (code:string,local:string) => `${code} ${local.trim()}`;
+
 type TurnstileAPI = {render:(el:HTMLElement,opts:{sitekey:string;action:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;remove:(id:string)=>void;reset:(id:string)=>void};
 declare global {interface Window {turnstile?:TurnstileAPI}}
 export default function CareersApplication({jobId,jobTitle,questions}:{jobId:string;jobTitle:string;questions:AFIIQuestion[]}) {
@@ -45,8 +54,8 @@ export default function CareersApplication({jobId,jobTitle,questions}:{jobId:str
    setFile(selected);setFileError("");
  };
  const stageDone = [
-   Boolean(data.firstName.trim() && data.lastName.trim() && data.email.trim() && data.phone.trim() && data.country.trim() && data.city.trim()),
-   Boolean(data.education.trim() && data.institution.trim() && data.experience !== "" && data.currentEmployer.trim() && data.noticePeriod.trim() && data.linkedin.trim()),
+   Boolean(data.firstName.trim() && data.lastName.trim() && data.email.trim() && data.phoneCountryCode.trim() && data.phone.trim() && data.country.trim() && data.city.trim() && data.preferredCity.trim()),
+   Boolean(data.education.trim() && data.institution.trim() && data.professionalStatus.trim() && data.experience !== "" && data.currentEmployer.trim() && data.noticePeriod.trim() && data.linkedin.trim()),
    Boolean(file && data.motivation.trim() && data.consent && data.declaration),
    ... (questions.length ? [customDone] : []),
  ];
@@ -59,6 +68,7 @@ export default function CareersApplication({jobId,jobTitle,questions}:{jobId:str
    try {
      const body=new FormData();body.set("jobId",jobId);
      for(const [key,value] of Object.entries(data)) body.set(key,String(value));
+     body.set("phone",formatPhone(data.phoneCountryCode,data.phone));
      body.set("resume",file);
      body.set("careerAnswers",JSON.stringify(answers));
      body.set("turnstileToken",turnstileToken);
@@ -76,9 +86,11 @@ export default function CareersApplication({jobId,jobTitle,questions}:{jobId:str
   (review?<div role="status" className="afi-job-review"><h2>Review your application</h2><p><strong>Job:</strong> {jobTitle} ({jobId})</p><p><strong>Name:</strong> {data.firstName} {data.lastName}</p><p><strong>Email:</strong> {data.email}</p><div className="afi-career-review-all" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",columnGap:28,rowGap:9}}>
     {([
       ["First name",data.firstName],["Last name",data.lastName],["Email address",data.email],
-      ["Phone with country code",data.phone],["Country of residence",data.country],["Current city",data.city],
+      ["Phone with country code",formatPhone(data.phoneCountryCode,data.phone)],
+      ["Country of residence",data.country],["Current city",data.city],["Preferred work city",data.preferredCity],
+      ["Date of birth (optional)",data.dateOfBirth],["Gender (optional)",data.gender],
       ["Highest qualification",data.education],["University / institution",data.institution],
-      ["Relevant experience (years)",data.experience],["Current / most recent employer",data.currentEmployer],
+      ["Professional status",data.professionalStatus],["Relevant experience (years)",data.experience],["Current / most recent employer",data.currentEmployer],
       ["Notice period",data.noticePeriod],["LinkedIn / portfolio",data.linkedin],
       ["Resume PDF",file?.name||""],
     ] as [string,string][]).map(([label,value])=><p key={label} style={{overflowWrap:"anywhere",margin:"0 0 8px"}}><strong>{label}:</strong> {value||"Not provided"}</p>)}
@@ -91,8 +103,14 @@ export default function CareersApplication({jobId,jobTitle,questions}:{jobId:str
     <div ref={widgetRef} aria-label="Security verification" />
     {!siteKey&&<p role="alert">Application verification is not configured.</p>}<div className="afi-career-review-actions" style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:"14px",marginTop:"24px"}}><button type="button" className="afi-job-primary" onClick={()=>setReview(false)}>Edit details</button><button type="button" className="afi-job-primary" disabled={sending || !turnstileToken} onClick={send}>{sending?"Submitting...":"Submit application"}</button></div></div>
   : <form onSubmit={submit} className="afi-job-fields"><h2 id="afi-application-step-1">01 / Candidate information</h2><p>All fields marked * are required. Please check your information carefully.</p>
-   <div className="afi-job-grid">{input("firstName","First name",{required:true})}{input("lastName","Last name",{required:true})}{input("email","Email address",{type:"email",required:true})}{input("phone","Phone with country code",{type:"tel",required:true,maxLength:32})}{input("country","Country of residence",{required:true})}{input("city","Current city",{required:true})}</div>
+   <div className="afi-job-grid">{input("firstName","First name",{required:true})}{input("lastName","Last name",{required:true})}{input("email","Email address",{type:"email",required:true})}
+   <label>Phone country code *<select required value={data.phoneCountryCode} onChange={e=>update("phoneCountryCode",e.target.value)}>{dialCodes.map(([country,code])=><option key={`${country}-${code}`} value={code}>{country} ({code})</option>)}</select></label>
+   {input("phone","Mobile number (without country code)",{type:"tel",required:true,maxLength:20})}
+   {input("country","Country of residence",{required:true})}{input("city","Current city",{required:true})}{input("preferredCity","Preferred work city",{required:true})}
+   {input("dateOfBirth","Date of birth (optional)",{type:"date"})}
+   <label>Gender (optional)<select value={data.gender} onChange={e=>update("gender",e.target.value)}><option value="">Prefer not to say</option><option value="Female">Female</option><option value="Male">Male</option><option value="Non-binary">Non-binary</option><option value="Self-describe">Prefer to self-describe</option></select></label></div>
    <h2 id="afi-application-step-2">02 / Qualifications and experience</h2><div className="afi-job-grid">{input("education","Highest qualification",{required:true})}{input("institution","University / institution",{required:true})}
+   <label>Professional status *<select required value={data.professionalStatus} onChange={e=>{update("professionalStatus",e.target.value);if(e.target.value==="Fresher")update("currentEmployer","Not applicable - Fresher");else if(data.currentEmployer==="Not applicable - Fresher")update("currentEmployer","");}}><option value="">Select status</option><option value="Fresher">Fresher</option><option value="Experienced">Experienced</option></select></label>
    <label>Relevant experience (years) *<select value={data.experience} required onChange={e=>update("experience",e.target.value)}><option value="">Choose experience</option>{Array.from({length:51},(_,i)=>i/2).map(n=><option key={n} value={n}>{n} years</option>)}</select></label>{input("currentEmployer","Current / most recent employer",{required:true})}{input("noticePeriod","Notice period",{required:true})}{input("linkedin","LinkedIn / portfolio URL",{required:true,type:"url",maxLength:500,placeholder:"https://..."})}</div>
    <h2 id="afi-application-step-3">03 / Resume and statement</h2><label>Resume (PDF only, max 3 MB) *<input type="file" accept=".pdf,application/pdf" required onChange={upload}/></label>{fileError&&<p className="afi-job-error" role="alert">{fileError}</p>}
    <label>Why are you interested in this role? *<textarea required maxLength={1800} rows={5} value={data.motivation} onChange={e=>update("motivation",e.target.value)}/></label>

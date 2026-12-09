@@ -52,11 +52,19 @@ export async function POST(request:NextRequest) {
   const jobId=str(data,"jobId",90), firstName=str(data,"firstName",100), lastName=str(data,"lastName",100);
   const email=str(data,"email",254).toLowerCase(),phone=str(data,"phone",32);
   const country=str(data,"country",100),city=str(data,"city",100);
+  const preferredCity=str(data,"preferredCity",100),dateOfBirth=str(data,"dateOfBirth",10);
+  const gender=str(data,"gender",40),professionalStatus=str(data,"professionalStatus",20);
   const education=str(data,"education",120), institution=str(data,"institution",150);
   const experience=str(data,"experience",20),currentEmployer=str(data,"currentEmployer",150);
   const noticePeriod=str(data,"noticePeriod",100),linkedin=str(data,"linkedin",500);
   const motivation=str(data,"motivation",1800);
-  if (!jobId || !firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\+?[0-9\s().-]{7,32}$/.test(phone) || !country || !city || !education || !institution || !currentEmployer || !noticePeriod || !linkedin || !motivation || !experience || !Number.isFinite(Number(experience)) || Number(experience)<0 || Number(experience)>50 || str(data,"consent")!=="true" || str(data,"declaration")!=="true") return fail("Please complete the required fields.",400);
+  if (!jobId || !firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\+?[0-9\s().-]{7,32}$/.test(phone) || !country || !city || !preferredCity || !["Fresher","Experienced"].includes(professionalStatus) || !education || !institution || !currentEmployer || !noticePeriod || !linkedin || !motivation || !experience || !Number.isFinite(Number(experience)) || Number(experience)<0 || Number(experience)>50 || str(data,"consent")!=="true" || str(data,"declaration")!=="true") return fail("Please complete the required fields.",400);
+  if(dateOfBirth){
+    const d=new Date(`${dateOfBirth}T00:00:00.000Z`);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)||Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==dateOfBirth||d.getTime()>Date.now())return fail("Invalid date of birth.",400);
+  }
+  if(gender&&!(["Female","Male","Non-binary","Self-describe"].includes(gender)))return fail("Invalid gender option.",400);
+  if(!/^\+\d{1,4}\s[0-9\s().-]{6,20}$/.test(phone))return fail("Enter a valid international phone number.",400);
   if (linkedin) {try {const u=new URL(linkedin); if(u.protocol!=="https:") return fail("LinkedIn URL must use HTTPS.",400);}catch{return fail("Invalid portfolio URL.",400);}}
   const cv=data.get("resume");
   if (!(cv instanceof File) || cv.size<1 || cv.size>MAX || !/\.pdf$/i.test(cv.name)) return fail("A PDF resume under 3 MB is required.",400);
@@ -72,7 +80,7 @@ export async function POST(request:NextRequest) {
   catch {return fail("Invalid position-specific answers.",400);}
   const checked=validateAFIIAnswers(questions,supplied);
   if(!checked.ok)return fail("Please complete the required position-specific questions.",400);
-  const statement=[motivation,"",`Residence: ${city}, ${country}`,`Education: ${education}`,`Institution: ${institution}`,`Experience: ${experience} years`, `Current employer: ${currentEmployer}`,`Notice period: ${noticePeriod}`,`Portfolio: ${linkedin}`].filter(Boolean).join("\n").slice(0,4500);
+  const statement=[motivation,"",`Residence: ${city}, ${country}`,`Preferred work city: ${preferredCity}`,`Date of birth: ${dateOfBirth || "Not provided"}`,`Gender: ${gender || "Not provided"}`,`Professional status: ${professionalStatus}`,`Education: ${education}`,`Institution: ${institution}`,`Experience: ${experience} years`, `Current employer: ${currentEmployer}`,`Notice period: ${noticePeriod}`,`Portfolio: ${linkedin}`].filter(Boolean).join("\n").slice(0,4500);
   // Best-effort duplicate check before create; a concurrent-request uniqueness
   // constraint is still required before the public launch.
   try {
